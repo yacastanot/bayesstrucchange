@@ -1,0 +1,296 @@
+---
+title: "Real-data applications: Nile, BTC-USD, Apple, copper and glucose tolerance"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Real-data applications: Nile, BTC-USD, Apple, copper and glucose tolerance}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4.5
+)
+```
+
+```{r setup}
+library(bayesstrucchange)
+```
+
+This vignette walks through five real-data applications of the five
+algorithms in the package, in increasing order of model complexity: a
+classical single-series mean shift ([bsc_constant()]), a single-series
+variance shift ([bsc_heterogeneous()]) applied twice (a well-behaved case
+and a harder case with more than one true regime change), a nonlinear
+constant-variance regression ([bsc_constant()] again, with a quadratic
+design), and a longitudinal application that fits and compares all three
+within-subject covariance structures ([bsc_longitudinal_cs()],
+[bsc_longitudinal_ar1()], [bsc_longitudinal_arma11()]).
+
+To keep the vignette fast to build, every model below uses far fewer MCMC
+iterations than a real analysis would (the accompanying applications in the
+source thesis use `n_burn`/`n_iter` an order of magnitude larger). Increase
+`n_burn`/`n_iter`/`thin` for production use.
+
+## 1. River Nile: a textbook single changepoint (`bsc_constant()`)
+
+The annual flow of the Nile at Aswan (1871-1970, built into R as `Nile`) is
+the classic benchmark for changepoint methods: the flow drops sharply
+around 1898-1899, coinciding with the start of construction of the first
+Aswan dam.
+
+```{r nile-fit}
+data(Nile, package = "datasets")
+years <- as.numeric(time(Nile))
+y <- as.numeric(Nile)
+
+set.seed(1)
+fit_nile <- bsc_constant(y, n_burn = 2000, n_iter = 8000, thin = 2)
+print(fit_nile)
+```
+
+```{r nile-plot, fig.height = 5}
+cp <- changepoint(fit_nile)
+tau_year <- years[round(cp$estimate)]
+
+plot(years, y, type = "o", pch = 20, col = "gray40",
+     xlab = "Year", ylab = "Annual flow",
+     main = "River Nile at Aswan")
+abline(v = tau_year, col = "red", lty = 2, lwd = 2)
+legend("topright", legend = paste("Estimated changepoint:", tau_year),
+       col = "red", lty = 2, lwd = 2, bty = "n")
+```
+
+The posterior median of `tau` lands almost exactly on 1898, matching the
+historical record without using any information about the dam's
+construction date.
+
+## 2. BTC-USD log-returns: a well-identified variance shift (`bsc_heterogeneous()`)
+
+Daily Bitcoin log-returns from 2014-09-18 to 2017-12-31 (a subset of the
+full 2014-2026 series, chosen because it contains a single, clearly
+dominant regime change -- the run-up into the late-2017 bubble -- unlike
+the full series, which has more than one real structural break and
+produces a multimodal posterior for `tau`, discussed in Section 3 below).
+
+```{r btc-fit}
+btc_path <- system.file("extdata", "btc_usd_log_returns.csv",
+                         package = "bayesstrucchange")
+btc <- read.csv(btc_path)
+btc$Date <- as.Date(btc$Date)
+btc <- btc[order(btc$Date), ]
+btc <- btc[btc$Date <= as.Date("2017-12-31"), ]
+r <- btc$logRet
+n <- length(r)
+
+tau0 <- changepoint_sic_scan(r)
+
+set.seed(1)
+fit_btc <- bsc_heterogeneous(r, tau_init = tau0, delta = 15,
+                              n_burn = 1000, n_iter = 4000, thin = 2)
+print(fit_btc)
+```
+
+```{r btc-plot}
+cp <- changepoint(fit_btc)
+tau_date <- btc$Date[round(cp$estimate)]
+
+plot(btc$Date, r, type = "l", col = "gray40", xlab = "", ylab = "Log-return",
+     main = "BTC-USD daily log-returns (2014-2017)")
+abline(v = tau_date, col = "red", lty = 2, lwd = 2)
+legend("topleft", legend = paste("Estimated changepoint:", tau_date),
+       col = "red", lty = 2, lwd = 2, bty = "n")
+```
+
+The changepoint falls in mid-2017, right as Bitcoin's price (and the size
+of its daily swings) began accelerating towards the December 2017 peak.
+
+## 3. Apple stock: isolating a single crash with `bsc_heterogeneous()`
+
+Apple's split-adjusted daily close price (a replica of the Turing Change
+Point Dataset's `apple` series) shows a dramatic single-day crash on
+2000-09-28, when Apple issued an earnings warning. Fitting a
+single-changepoint model to the *full* 1996-2004 series pulls `tau` away
+from that date, because the series also contains the 1999 run-up into the
+bubble and the 2001-2003 recovery -- three real regime changes competing
+for one changepoint. Restricting the window to 2000-2001 isolates the
+crash, and lets the heterogeneous-variance model track the volatility
+spike around it with a linear time trend in the log-variance of each
+regime.
+
+```{r apple-fit}
+apple_path <- system.file("extdata", "apple_tcpd.csv",
+                           package = "bayesstrucchange")
+apple <- read.csv(apple_path)
+apple$Date <- as.Date(apple$Date)
+apple <- apple[order(apple$Date), ]
+apple <- apple[apple$Date >= as.Date("2000-01-01") &
+                 apple$Date <= as.Date("2001-09-30"), ]
+
+y <- apple$Close
+n <- length(y)
+t_std <- scale(seq_len(n))[, 1]
+
+set.seed(1)
+fit_apple <- bsc_heterogeneous(y, z = cbind(1, t_std), tau_init = 60,
+                                delta = 10, n_burn = 1000, n_iter = 4000, thin = 2)
+print(fit_apple)
+```
+
+```{r apple-plot}
+cp <- changepoint(fit_apple)
+tau_date <- apple$Date[round(cp$estimate)]
+
+plot(apple$Date, y, type = "l", col = "gray40", xlab = "", ylab = "Close (USD)",
+     main = "AAPL close price around the September 2000 crash")
+abline(v = tau_date, col = "red", lty = 2, lwd = 2)
+legend("topright", legend = paste("Estimated changepoint:", tau_date),
+       col = "red", lty = 2, lwd = 2, bty = "n")
+```
+
+With the window restricted this way, the changepoint estimate typically
+lands within a day or two of 2000-09-28 -- the same date independently
+singled out by four of the five human annotators in the Turing Change
+Point Dataset benchmark.
+
+## 4. Copper thermal expansion: a nonlinear constant-variance model (`bsc_constant()`)
+
+The `copper` dataset (NIST "Hahn1" reference data) records the coefficient
+of thermal expansion of copper as a function of temperature. A visible
+change in curvature suggests a two-regime model, quadratic in the first
+regime and linear in the second -- both are special cases of the same
+design matrix `cbind(1, x, x^2)`, since a coefficient near zero on the
+quadratic term in the second regime reproduces a linear fit.
+
+```{r copper-fit}
+data(copper)
+x <- cbind(1, copper$temperature_kelvin, copper$temperature_kelvin^2)
+
+set.seed(1)
+fit_copper <- bsc_constant(copper$thermal_expansion, x = x, tau_init = 100,
+                            n_burn = 1000, n_iter = 4000, thin = 2)
+print(fit_copper)
+```
+
+```{r copper-plot}
+cp <- changepoint(fit_copper)
+tau_temp <- copper$temperature_kelvin[round(cp$estimate)]
+
+plot(copper$temperature_kelvin, copper$thermal_expansion, pch = 20,
+     col = "gray40", xlab = "Temperature (K)",
+     ylab = "Thermal expansion coefficient",
+     main = "Copper thermal expansion (NIST Hahn1)")
+abline(v = tau_temp, col = "red", lty = 2, lwd = 2)
+legend("bottomright", legend = paste("Estimated changepoint:", round(tau_temp, 1), "K"),
+       col = "red", lty = 2, lwd = 2, bty = "n")
+```
+
+The estimated changepoint lands close to 227 K, matching the value
+reported in the source thesis (Section 4.2.1).
+
+## 5. Glucose tolerance in obese patients: comparing covariance structures
+
+The `glucose_tolerance` dataset (Chi & Reinsel, 1989) records inorganic
+plasma phosphate for 20 obese patients at 8 time points after a glucose
+dose. We reshape it into the balanced-panel layout used by the three
+longitudinal models, and fit all three within-subject covariance
+structures with the same mean specification, then compare them with AIC
+and BIC (as in the source thesis, Section 4.2.3).
+
+```{r glucose-reshape}
+data(glucose_tolerance)
+n <- length(unique(glucose_tolerance$patient_id))
+t <- length(unique(glucose_tolerance$hours))
+y_array <- matrix(glucose_tolerance$phosphate, nrow = t, ncol = n)
+hours <- glucose_tolerance$hours[seq_len(t)]
+x_array <- array(cbind(1, hours), dim = c(t, 2, n))
+```
+
+```{r glucose-fit}
+set.seed(1)
+fit_cs <- bsc_longitudinal_cs(y_array, x_array, tau_init = 5,
+                               n_burn = 1000, n_iter = 4000, thin = 2)
+fit_ar1 <- bsc_longitudinal_ar1(y_array, x_array, tau_init = 5,
+                                 n_burn = 1000, n_iter = 4000, thin = 2)
+fit_arma11 <- bsc_longitudinal_arma11(y_array, x_array, tau_init = 5,
+                                       n_burn = 1000, n_iter = 4000, thin = 2)
+```
+
+A small helper reproduces the AIC/BIC comparison from the thesis, plugging
+the posterior median of every parameter into the model log-likelihood:
+
+```{r glucose-compare}
+loglik_longitudinal <- function(fit, y_array, x_array, cov_fun, ...) {
+  tau <- round(median(fit$draws$tau))
+  t_dim <- nrow(y_array); n <- ncol(y_array)
+  idx1 <- 1:tau; idx2 <- (tau + 1):t_dim
+  beta1 <- c(median(fit$draws$beta1_1), median(fit$draws$beta1_2))
+  beta2 <- c(median(fit$draws$beta2_1), median(fit$draws$beta2_2))
+  sigma1 <- sqrt(median(fit$draws$sigma2_1)); sigma2 <- sqrt(median(fit$draws$sigma2_2))
+  rho1 <- median(fit$draws$rho1); rho2 <- median(fit$draws$rho2)
+
+  extra1 <- if (!is.null(fit$draws$gamma1)) list(gamma = median(fit$draws$gamma1)) else list()
+  extra2 <- if (!is.null(fit$draws$gamma2)) list(gamma = median(fit$draws$gamma2)) else list()
+  block1 <- do.call(cov_fun, c(list(sigma = sigma1, rho = rho1, n_time = length(idx1)), extra1))
+  block2 <- do.call(cov_fun, c(list(sigma = sigma2, rho = rho2, n_time = length(idx2)), extra2))
+
+  ll <- 0
+  for (i in seq_len(n)) {
+    mu1 <- x_array[idx1, , i] %*% beta1
+    mu2 <- x_array[idx2, , i] %*% beta2
+    ll <- ll + mvtnorm::dmvnorm(y_array[idx1, i], mu1, block1, log = TRUE) +
+      mvtnorm::dmvnorm(y_array[idx2, i], mu2, block2, log = TRUE)
+  }
+  ll
+}
+
+k <- c(cs = 9, ar1 = 9, arma11 = 11)  # 4 beta + 2 sigma^2 + 2 (or 4) correlation + tau
+ll <- c(
+  cs = loglik_longitudinal(fit_cs, y_array, x_array, cov_compound_symmetry),
+  ar1 = loglik_longitudinal(fit_ar1, y_array, x_array, cov_ar1),
+  arma11 = loglik_longitudinal(fit_arma11, y_array, x_array, cov_arma11)
+)
+N <- length(y_array)
+comparison <- data.frame(
+  covariance = c("Compound symmetry", "AR(1)", "ARMA(1,1)"),
+  logLik = ll,
+  AIC = -2 * ll + 2 * k,
+  BIC = -2 * ll + k * log(N)
+)
+print(comparison)
+```
+
+```{r glucose-plot}
+mu1 <- c(median(fit_ar1$draws$beta1_1), median(fit_ar1$draws$beta1_2))
+mu2 <- c(median(fit_ar1$draws$beta2_1), median(fit_ar1$draws$beta2_2))
+tau_ar1 <- round(median(fit_ar1$draws$tau))
+
+matplot(hours, y_array, type = "l", col = "gray70", lty = 1,
+        xlab = "Hours after glucose dose", ylab = "Phosphate (mg/dl)",
+        main = "Glucose tolerance: AR(1) fit")
+lines(hours[1:tau_ar1], cbind(1, hours[1:tau_ar1]) %*% mu1, col = "blue", lwd = 2)
+lines(hours[(tau_ar1 + 1):t], cbind(1, hours[(tau_ar1 + 1):t]) %*% mu2, col = "red", lwd = 2)
+abline(v = hours[tau_ar1] , lty = 2)
+legend("topright", legend = c("Regime 1 fit", "Regime 2 fit", "Changepoint"),
+       col = c("blue", "red", "black"), lty = c(1, 1, 2), lwd = 2, bty = "n")
+```
+
+In the source thesis, the AR(1) structure gives the best (lowest) AIC and
+BIC among the three, and all three agree on `tau = 5` (i.e. the structural
+change begins at the 3-hour measurement). The comparison above should
+reproduce the same ranking, though the exact AIC/BIC values will differ
+slightly from the thesis due to the shorter MCMC run used in this
+vignette.
+
+## Summary
+
+| Application | Function | Model feature demonstrated |
+|---|---|---|
+| River Nile | `bsc_constant()` | Textbook single mean shift |
+| BTC-USD (2014-2017) | `bsc_heterogeneous()` | Well-identified variance shift |
+| Apple (2000-2001) | `bsc_heterogeneous()` | Time-varying variance within a regime |
+| Copper thermal expansion | `bsc_constant()` | Nonlinear (quadratic) design |
+| Glucose tolerance | `bsc_longitudinal_*()` | Model comparison across covariance structures |

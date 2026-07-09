@@ -1,0 +1,7 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^README\.Rmd$
+^\.github$
+^devtools_history\.R$
+^LICENSE\.md$
+^data-raw$

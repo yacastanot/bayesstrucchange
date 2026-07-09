@@ -1,0 +1,47 @@
+Package: bayesstrucchange
+Type: Package
+Title: Bayesian Single Changepoint Regression Models with Homogeneous
+    and Heterogeneous Variance
+Version: 0.1.0
+Authors@R: person("Yeferson", "Castano", email = "yacastanot@gmail.com",
+    role = c("aut", "cre"))
+Description: Fits Bayesian single-changepoint regression models for
+    cross-sectional/time-series and longitudinal (panel) normal-response
+    data. Implements the five estimation algorithms proposed in Castano's
+    (2019) MSc thesis "Modelos de regresion con punto de cambio y varianza
+    heterogenea: propuestas bayesianas", Universidad Nacional de Colombia:
+    (1) a two-regime linear regression model with a single changepoint and
+    constant (homoscedastic) variance; (2) the same model with
+    heterogeneous variance, where the log-variance in each regime is
+    itself a linear function of covariates; and single-changepoint
+    longitudinal models with (3) compound symmetry, (4) first-order
+    autoregressive AR(1), and (5) ARMA(1,1) within-subject covariance
+    structures. All five models are estimated with a Metropolis-within-
+    Gibbs sampler: regression coefficients (and, for the constant-variance
+    and longitudinal models, the residual variance) are drawn from their
+    conjugate full conditional distributions, while variance/covariance
+    parameters that lack a closed form are updated with Metropolis-
+    Hastings steps, and the changepoint is updated with a bounded random-
+    walk Metropolis step. The package provides fitting functions, print,
+    summary and plot methods for the resulting posterior samples, and
+    helper functions to build compound symmetry, AR(1) and ARMA(1,1)
+    covariance matrices.
+License: MIT + file LICENSE
+Encoding: UTF-8
+LazyData: true
+Depends:
+    R (>= 3.6)
+Imports:
+    mvtnorm,
+    invgamma,
+    coda,
+    stats,
+    graphics
+Suggests:
+    testthat (>= 3.0.0),
+    knitr,
+    rmarkdown,
+    ggplot2
+Config/testthat/edition: 3
+RoxygenNote: 7.3.3
+VignetteBuilder: knitr
