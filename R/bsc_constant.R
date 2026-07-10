@@ -47,9 +47,9 @@
 #'   ..., and likewise for regime 2), `sigma2_1`, `sigma2_2` and `tau`.
 #'
 #' @references
-#' Castano, Y. (2019). *Modelos de regresion con punto de cambio y varianza
-#' heterogenea: propuestas bayesianas* (MSc thesis). Universidad Nacional de
-#' Colombia. Chapter 3, Section 3.1.
+#' Castano, Y. (2019). *Modelos lineales con cambio estructural: Una
+#' perspectiva Bayesiana* (MSc thesis). Universidad Nacional de Colombia.
+#' Chapter 3, Section 3.1.
 #'
 #' @seealso [bsc_heterogeneous()] for the analogous model with heterogeneous
 #'   variance.

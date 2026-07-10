@@ -48,9 +48,9 @@
 #'   `sigma2_1`, `sigma2_2`, `rho1`, `rho2`, `gamma1`, `gamma2` and `tau`.
 #'
 #' @references
-#' Castano, Y. (2019). *Modelos de regresion con punto de cambio y varianza
-#' heterogenea: propuestas bayesianas* (MSc thesis). Universidad Nacional de
-#' Colombia. Chapter 3, Section 3.4.
+#' Castano, Y. (2019). *Modelos lineales con cambio estructural: Una
+#' perspectiva Bayesiana* (MSc thesis). Universidad Nacional de Colombia.
+#' Chapter 3, Section 3.4.
 #'
 #' @seealso [bsc_longitudinal_cs()] and [bsc_longitudinal_ar1()] for the
 #'   compound-symmetry and AR(1) within-subject covariance structures, of

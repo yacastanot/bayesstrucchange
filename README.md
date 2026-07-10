@@ -6,9 +6,9 @@
 `bayesstrucchange` fits Bayesian two-regime regression models with a single
 unknown changepoint, for cross-sectional/time-series data and for
 longitudinal (panel) data. It implements the five estimation algorithms
-developed in Castano's MSc thesis *"Modelos de regresion con punto de
-cambio y varianza heterogenea: propuestas bayesianas"* (Universidad
-Nacional de Colombia):
+developed in Castano's MSc thesis *"Modelos lineales con cambio
+estructural: Una perspectiva Bayesiana"* (Universidad Nacional de
+Colombia):
 
 | # | Function | Model | Thesis section |
 |---|----------|-------|-----------------|
@@ -144,6 +144,5 @@ Every `bsc_*()` function returns an object of class `"bsc_fit"` with:
 
 ## References
 
-Castano, Y. (2019). *Modelos de regresion con punto de cambio y varianza
-heterogenea: propuestas bayesianas* (MSc thesis). Universidad Nacional de
-Colombia.
+Castano, Y. (2019). *Modelos lineales con cambio estructural: Una
+perspectiva Bayesiana* (MSc thesis). Universidad Nacional de Colombia.

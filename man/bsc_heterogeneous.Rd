@@ -99,9 +99,9 @@ print(fit)
 changepoint(fit)
 }
 \references{
-Castano, Y. (2019). *Modelos de regresion con punto de cambio y varianza
-heterogenea: propuestas bayesianas* (MSc thesis). Universidad Nacional de
-Colombia. Chapter 3, Section 3.2.
+Castano, Y. (2019). *Modelos lineales con cambio estructural: Una
+perspectiva Bayesiana* (MSc thesis). Universidad Nacional de Colombia.
+Chapter 3, Section 3.2.
 
 Cepeda-Cuervo, E. (2001). *Modelagem da variabilidade em modelos
 lineares generalizados* (PhD thesis). Universidade Federal do Rio de

@@ -8,8 +8,8 @@ Authors@R: person("Yeferson", "Castano", email = "yacastanot@gmail.com",
 Description: Fits Bayesian single-changepoint regression models for
     cross-sectional/time-series and longitudinal (panel) normal-response
     data. Implements the five estimation algorithms proposed in Castano's
-    (2019) MSc thesis "Modelos de regresion con punto de cambio y varianza
-    heterogenea: propuestas bayesianas", Universidad Nacional de Colombia:
+    (2019) MSc thesis "Modelos lineales con cambio estructural: Una
+    perspectiva Bayesiana", Universidad Nacional de Colombia:
     (1) a two-regime linear regression model with a single changepoint and
     constant (homoscedastic) variance; (2) the same model with
     heterogeneous variance, where the log-variance in each regime is
