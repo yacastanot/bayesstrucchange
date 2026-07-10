@@ -37,15 +37,15 @@ source thesis use `n_burn`/`n_iter` an order of magnitude larger). Increase
 
 ## 1. River Nile: a textbook single changepoint (`bsc_constant()`)
 
-The annual flow of the Nile at Aswan (1871-1970, built into R as `Nile`) is
-the classic benchmark for changepoint methods: the flow drops sharply
-around 1898-1899, coinciding with the start of construction of the first
-Aswan dam.
+The annual flow of the Nile at Aswan (1871-1970, shipped with this package
+as `nile_flow`, a tidy copy of base R's `Nile`) is the classic benchmark
+for changepoint methods: the flow drops sharply around 1898-1899,
+coinciding with the start of construction of the first Aswan dam.
 
 ```{r nile-fit}
-data(Nile, package = "datasets")
-years <- as.numeric(time(Nile))
-y <- as.numeric(Nile)
+data(nile_flow)
+years <- nile_flow$year
+y <- nile_flow$flow
 
 set.seed(1)
 fit_nile <- bsc_constant(y, n_burn = 2000, n_iter = 8000, thin = 2)
@@ -77,13 +77,8 @@ the full series, which has more than one real structural break and
 produces a multimodal posterior for `tau`, discussed in Section 3 below).
 
 ```{r btc-fit}
-btc_path <- system.file("extdata", "btc_usd_log_returns.csv",
-                         package = "bayesstrucchange")
-btc <- read.csv(btc_path)
-btc$Date <- as.Date(btc$Date)
-btc <- btc[order(btc$Date), ]
-btc <- btc[btc$Date <= as.Date("2017-12-31"), ]
-r <- btc$logRet
+data(btc_usd_returns)
+r <- btc_usd_returns$log_return
 n <- length(r)
 
 tau0 <- changepoint_sic_scan(r)
@@ -96,9 +91,9 @@ print(fit_btc)
 
 ```{r btc-plot}
 cp <- changepoint(fit_btc)
-tau_date <- btc$Date[round(cp$estimate)]
+tau_date <- btc_usd_returns$date[round(cp$estimate)]
 
-plot(btc$Date, r, type = "l", col = "gray40", xlab = "", ylab = "Log-return",
+plot(btc_usd_returns$date, r, type = "l", col = "gray40", xlab = "", ylab = "Log-return",
      main = "BTC-USD daily log-returns (2014-2017)")
 abline(v = tau_date, col = "red", lty = 2, lwd = 2)
 legend("topleft", legend = paste("Estimated changepoint:", tau_date),
@@ -122,15 +117,11 @@ spike around it with a linear time trend in the log-variance of each
 regime.
 
 ```{r apple-fit}
-apple_path <- system.file("extdata", "apple_tcpd.csv",
-                           package = "bayesstrucchange")
-apple <- read.csv(apple_path)
-apple$Date <- as.Date(apple$Date)
-apple <- apple[order(apple$Date), ]
-apple <- apple[apple$Date >= as.Date("2000-01-01") &
-                 apple$Date <= as.Date("2001-09-30"), ]
+data(apple_stock)
+apple <- apple_stock[apple_stock$date >= as.Date("2000-01-01") &
+                        apple_stock$date <= as.Date("2001-09-30"), ]
 
-y <- apple$Close
+y <- apple$close
 n <- length(y)
 t_std <- scale(seq_len(n))[, 1]
 
@@ -142,9 +133,9 @@ print(fit_apple)
 
 ```{r apple-plot}
 cp <- changepoint(fit_apple)
-tau_date <- apple$Date[round(cp$estimate)]
+tau_date <- apple$date[round(cp$estimate)]
 
-plot(apple$Date, y, type = "l", col = "gray40", xlab = "", ylab = "Close (USD)",
+plot(apple$date, y, type = "l", col = "gray40", xlab = "", ylab = "Close (USD)",
      main = "AAPL close price around the September 2000 crash")
 abline(v = tau_date, col = "red", lty = 2, lwd = 2)
 legend("topright", legend = paste("Estimated changepoint:", tau_date),
