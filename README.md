@@ -90,8 +90,12 @@ print(fit)
 
 ## Real-data applications included with the package
 
-Two of the real-data applications from the thesis (Chapter 4, Section 4.2)
-ship as package datasets, ready to use with `data()`:
+Five real-data applications ship as package datasets, ready to use with
+`data()`. Two come from the thesis (Chapter 4, Section 4.2); the other
+three are classic benchmark series widely used across changepoint-
+detection packages and papers (`strucchange`, `bcp`, `changepoint`, TCPD),
+included so the package's examples and vignette are self-contained and
+reproducible offline:
 
 - **`copper`** (n = 236) -- coefficient of thermal expansion of copper vs.
   temperature (NIST "Hahn1" reference dataset), used with `bsc_constant()`.
@@ -99,6 +103,16 @@ ship as package datasets, ready to use with `data()`:
   phosphate levels in obese patients after a glucose dose (Chi & Reinsel,
   1989), used with `bsc_longitudinal_cs()`, `bsc_longitudinal_ar1()` and
   `bsc_longitudinal_arma11()`.
+- **`nile_flow`** (n = 100) -- annual flow of the river Nile at Aswan,
+  1871-1970, a tidy copy of base R's `Nile`. The textbook single-
+  changepoint benchmark (Cobb, 1978), used with `bsc_constant()`.
+- **`btc_usd_returns`** (n = 1201) -- daily BTC-USD log-returns,
+  2014-09-18 to 2017-12-31, chosen for containing a single well-identified
+  regime change. Used with `bsc_heterogeneous()`.
+- **`apple_stock`** (n = 623) -- daily split-adjusted AAPL close price,
+  1996-12-12 to 2004-05-14, replicating the "apple" dataset from the
+  Turing Change Point Dataset (TCPD) benchmark. Used with
+  `bsc_heterogeneous()`.
 
 ```r
 data(copper)
@@ -113,9 +127,27 @@ y_array <- matrix(glucose_tolerance$phosphate, nrow = t, ncol = n)
 x_array <- array(cbind(1, glucose_tolerance$hours[1:t]), dim = c(t, 2, n))
 fit_glucose <- bsc_longitudinal_ar1(y_array, x_array, tau_init = 5)
 changepoint(fit_glucose)  # thesis: tau = 5 (structural change at hour 3)
+
+data(nile_flow)
+fit_nile <- bsc_constant(nile_flow$flow)
+changepoint(fit_nile)  # tau lands right at 1898 (Aswan dam construction)
+
+data(btc_usd_returns)
+tau0 <- changepoint_sic_scan(btc_usd_returns$log_return)
+fit_btc <- bsc_heterogeneous(btc_usd_returns$log_return, tau_init = tau0, delta = 15)
+changepoint(fit_btc)  # mid-2017: acceleration into the late-2017 bubble
+
+data(apple_stock)
+window <- apple_stock[apple_stock$date >= as.Date("2000-01-01") &
+                         apple_stock$date <= as.Date("2001-09-30"), ]
+t_std <- scale(seq_len(nrow(window)))[, 1]
+fit_apple <- bsc_heterogeneous(window$close, z = cbind(1, t_std), tau_init = 60, delta = 10)
+changepoint(fit_apple)  # lands within a day or two of the 2000-09-28 crash
 ```
 
-See `?copper` and `?glucose_tolerance` for full details and sources.
+See `?copper`, `?glucose_tolerance`, `?nile_flow`, `?btc_usd_returns` and
+`?apple_stock` for full details and sources. The `vignette("applications")`
+walks through all five with plots and commentary.
 
 ## Covariance-structure helpers
 
